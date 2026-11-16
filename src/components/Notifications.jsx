@@ -25,7 +25,7 @@ export default function Notifications() {
       }
     };
     load();
-    const timer = setInterval(load, 30000);
+    const timer = setInterval(load, 300000);
     window.addEventListener('focus', load);
     return () => {
       active = false;

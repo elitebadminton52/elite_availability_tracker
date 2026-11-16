@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { AuthStatus, useAuth } from '../AuthContext.jsx';
+import { ThemeIcon } from '../components/ThemeIcons.jsx';
 
 export default function Login() {
   const { user, setUser } = useAuth();
@@ -55,7 +56,8 @@ export default function Login() {
   return (
     <AuthStatus>
       {user ? <Navigate to="/" replace /> : (
-        <section className="card narrow">
+        <section className="card narrow auth-card">
+          <div className="section-badge"><ThemeIcon name={registering ? 'register' : 'login'} />{registering ? 'New Camp Player' : 'Player Check-In'}</div>
           <h1>{registering ? 'Join the camp' : 'Player login'}</h1>
           <p className="muted">{registering ? 'Create an account. The coach must approve it before you can sign in.' : 'Sign in to mark your availability.'}</p>
           <form onSubmit={submit}>

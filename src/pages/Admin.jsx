@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import AdminNotifications from '../components/AdminNotifications.jsx';
 import RegistrationApprovals from '../components/RegistrationApprovals.jsx';
 import { Link } from 'react-router-dom';
+import { ThemeIcon } from '../components/ThemeIcons.jsx';
 
 export default function Admin() {
   const [authed, setAuthed] = useState(null);
@@ -46,7 +47,8 @@ function AdminLogin({ onLogin }) {
   };
 
   return (
-    <section className="card narrow">
+    <section className="card narrow auth-card">
+      <div className="section-badge"><ThemeIcon name="admin" />Coach Console</div>
       <h1>Admin login</h1>
       <form onSubmit={submit}>
         <label className="label" htmlFor="pw">
@@ -155,8 +157,8 @@ function AdminPanel({ onLogout }) {
   return (
     <section className="card">
       <div className="row-between">
-        <h1>Camp administration</h1>
-        <Link to="/dashboard">Availability dashboard</Link>
+        <div><span className="eyebrow">Coach Console</span><h1>Camp administration</h1></div>
+        <Link className="dashboard-link" to="/dashboard"><ThemeIcon name="dashboard" />Availability dashboard</Link>
         <button className="btn btn-ghost" onClick={logout}>
           Log out
         </button>

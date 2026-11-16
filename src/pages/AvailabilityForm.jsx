@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Notifications from '../components/Notifications.jsx';
 import { api, formatDate } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { ThemeIcon } from '../components/ThemeIcons.jsx';
 
 export default function AvailabilityForm() {
   const { user } = useAuth();
@@ -46,11 +47,15 @@ export default function AvailabilityForm() {
   };
 
   return (
-    <section className="card">
+    <section className="card availability-card">
       <Notifications />
+      <span className="eyebrow">Next Camp Day</span>
       <h1>Hi {user.name}</h1>
       {loading ? <p className="muted" role="status">Loading tomorrow's session…</p> :
-        sessionDate && <h2 className="list-header">Will you be available tomorrow, {formatDate(sessionDate)}?</h2>}
+        sessionDate && <div className="session-callout">
+          <div className="session-caption"><ThemeIcon name="calendar" />Tomorrow's Session</div>
+          <h2>Will you be available tomorrow, {formatDate(sessionDate)}?</h2>
+        </div>}
       {currentStatus && <p className="muted">You already marked as <strong>{currentStatus === 'available' ? 'Available' : 'Not Available'}</strong>.</p>}
       {currentStatus && !editing ? (
         <button className="btn btn-ghost" onClick={() => { setEditing(true); setMessage(null); }}>
@@ -60,11 +65,11 @@ export default function AvailabilityForm() {
       <div className="actions">
         <button className="btn btn-success" disabled={loading || !sessionDate || Boolean(saving)}
           aria-pressed={currentStatus === 'available'} onClick={() => submit('available')}>
-          {saving === 'available' ? 'Saving…' : 'Available'}
+          <ThemeIcon name="check" />{saving === 'available' ? 'Saving…' : 'Available'}
         </button>
         <button className="btn btn-danger" disabled={loading || !sessionDate || Boolean(saving)}
           aria-pressed={currentStatus === 'not_available'} onClick={() => submit('not_available')}>
-          {saving === 'not_available' ? 'Saving…' : 'Not Available'}
+          <ThemeIcon name="close" />{saving === 'not_available' ? 'Saving…' : 'Not Available'}
         </button>
       </div>
       )}
