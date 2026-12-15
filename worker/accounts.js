@@ -50,7 +50,7 @@ export async function authRoute(request, env, pathname) {
     if (token) await env.DB.prepare('DELETE FROM user_sessions WHERE token_hash = ?').bind(await digest(token)).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   }
-  if (method !== 'POST' || !['/api/auth/username', '/api/auth/register', '/api/auth/login'].includes(pathname)) {
+  if (method !== 'POST' || !['/api/auth/username', '/api/auth/register', '/api/auth/login', '/api/auth/forgot-password'].includes(pathname)) {
     throw new HttpError(404, 'Not found');
   }
   await rateLimit(request, env, pathname, pathname.endsWith('/username') ? 60 : 20);
@@ -66,6 +66,19 @@ export async function authRoute(request, env, pathname) {
   const password = body.password;
   if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
     throw new HttpError(400, 'Password must be 12–128 characters');
+  }
+  if (pathname === '/api/auth/forgot-password') {
+    const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await passwordHash(password, salt);
+    await env.DB.prepare(
+      `INSERT INTO password_reset_requests(account_id, password_hash, password_salt, password_iterations)
+       SELECT id, ?, ?, ? FROM user_accounts WHERE username_lookup = ? AND status = 'approved'
+       ON CONFLICT(account_id) DO NOTHING`
+    ).bind(hash, salt, PASSWORD_ITERATIONS, usernameLookup).run();
+    return json({
+      ok: true,
+      message: 'If this username belongs to an approved player, a password reset is now awaiting coach approval. An existing pending request is not replaced. Contact the coach to verify your request. Your current password stays unchanged until approval.',
+    });
   }
   if (pathname === '/api/auth/register') {
     const name = normalizeName(body.name);
@@ -89,9 +102,50 @@ export async function authRoute(request, env, pathname) {
   const person = await env.DB.prepare('SELECT id, name FROM people WHERE id = ?').bind(account.person_id).first();
   if (!person) throw new HttpError(403, 'Your camp membership is no longer active. Contact the coach.');
   const token = [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  await env.DB.prepare('INSERT INTO user_sessions(token_hash, account_id, expires_at) VALUES (?, ?, ?)')
-    .bind(await digest(token), account.id, Date.now() + SESSION_SECONDS * 1000).run();
+  const session = await env.DB.prepare(
+    `INSERT INTO user_sessions(token_hash, account_id, expires_at)
+     SELECT ?, id, ? FROM user_accounts WHERE id = ? AND password_hash = ? AND status = 'approved'
+     RETURNING token_hash`
+  ).bind(await digest(token), Date.now() + SESSION_SECONDS * 1000, account.id, candidate).first();
+  if (!session) throw new HttpError(401, 'Your account changed while signing in. Please try again.');
   return json({ user: await playerProfile(env, { ...account, name: person.name }) }, 200, { 'Set-Cookie': cookie(token) });
+}
+
+export async function passwordResetRoute(request, env, pathname) {
+  if (pathname === '/api/admin/password-resets' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(
+      `SELECT r.id, p.name, a.username FROM password_reset_requests r
+       JOIN user_accounts a ON a.id = r.account_id JOIN people p ON p.id = a.person_id
+       WHERE a.status = 'approved' ORDER BY r.id`
+    ).all();
+    const requests = await Promise.all(results.map(async (row) => ({
+      id: row.id,
+      name: await decryptField(env, row.name, 'person-name'),
+      username: await decryptField(env, row.username, 'account-username'),
+    })));
+    return json({ requests });
+  }
+  const match = pathname.match(/^\/api\/admin\/password-resets\/(\d+)\/(approve|decline)$/);
+  if (!match || request.method !== 'POST') throw new HttpError(404, 'Not found');
+  const id = Number(match[1]);
+  if (!Number.isSafeInteger(id) || id < 1) throw new HttpError(400, 'Invalid password reset request');
+  const statements = [];
+  if (match[2] === 'approve') {
+    statements.push(env.DB.prepare(
+      `UPDATE user_accounts SET
+       password_hash = (SELECT password_hash FROM password_reset_requests WHERE id = ?),
+       password_salt = (SELECT password_salt FROM password_reset_requests WHERE id = ?),
+       password_iterations = (SELECT password_iterations FROM password_reset_requests WHERE id = ?)
+       WHERE status = 'approved' AND id = (SELECT account_id FROM password_reset_requests WHERE id = ?)`
+    ).bind(id, id, id, id));
+    statements.push(env.DB.prepare(
+      'DELETE FROM user_sessions WHERE account_id = (SELECT account_id FROM password_reset_requests WHERE id = ?)'
+    ).bind(id));
+  }
+  statements.push(env.DB.prepare('DELETE FROM password_reset_requests WHERE id = ? RETURNING id').bind(id));
+  const results = await env.DB.batch(statements);
+  if (!results.at(-1).results.length) throw new HttpError(409, 'This request has already been processed. Refresh the list.');
+  return json({ ok: true });
 }
 
 export async function approvalRoute(request, env, pathname) {

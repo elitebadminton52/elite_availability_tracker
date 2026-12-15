@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import AdminNotifications from '../components/AdminNotifications.jsx';
 import RegistrationApprovals from '../components/RegistrationApprovals.jsx';
+import PasswordResetApprovals from '../components/PasswordResetApprovals.jsx';
 import { Link } from 'react-router-dom';
 import { ThemeIcon } from '../components/ThemeIcons.jsx';
 
@@ -187,6 +188,7 @@ function AdminPanel({ onLogout }) {
         hidden={activeTab !== 'people'} tabIndex={0}>
       <h2>Manage camp players</h2>
       <RegistrationApprovals onLogout={onLogout} onApproved={load} />
+      <PasswordResetApprovals onLogout={onLogout} />
       <form className="add-form" onSubmit={add}>
         <input
           className="input"

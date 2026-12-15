@@ -18,7 +18,7 @@ const secrets = {
 export function fixture(t) {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
-  for (const migration of ['0001_init.sql', '0002_notifications.sql', '0003_player_accounts.sql', '0004_student_plans.sql']) {
+  for (const migration of ['0001_init.sql', '0002_notifications.sql', '0003_player_accounts.sql', '0004_student_plans.sql', '0005_password_resets.sql']) {
     db.exec(readFileSync(new URL(`../migrations/${migration}`, import.meta.url), 'utf8'));
   }
   t.after(() => db.close());

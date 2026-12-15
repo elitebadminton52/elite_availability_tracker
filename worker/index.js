@@ -1,5 +1,5 @@
 import { sessionDates } from './dates.js';
-import { authRoute, approvalRoute, currentPlayer, playerProfile } from './accounts.js';
+import { authRoute, approvalRoute, currentPlayer, playerProfile, passwordResetRoute } from './accounts.js';
 import { HttpError, json, readJson } from './http.js';
 import { adminNotifications, playerNotifications } from './notifications.js';
 import { decryptField, encryptField, lookup, normalizeName, protectPeople, rateLimit, readEncrypted, readPeople } from './privacy.js';
@@ -144,6 +144,9 @@ async function route(request, env, url, dates) {
 
   if (pathname.startsWith('/api/admin/')) {
     if (!admin) return json({ error: 'Unauthorized' }, 401);
+    if (pathname === '/api/admin/password-resets' || pathname.startsWith('/api/admin/password-resets/')) {
+      return passwordResetRoute(request, env, pathname);
+    }
     if (pathname.startsWith('/api/admin/registrations')) return approvalRoute(request, env, pathname);
     if (pathname === '/api/admin/notifications' || pathname.startsWith('/api/admin/notifications/')) {
       return adminNotifications(request, env, pathname, dates);

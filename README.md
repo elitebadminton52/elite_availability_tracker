@@ -10,6 +10,19 @@ Use Node.js 22.8 or later for development and the built-in SQLite regression tes
   3-32 letters/numbers/dots/underscores/hyphens. Passwords must be 12-128 characters.
 - New registrations are **pending** and cannot sign in until approved by the coach.
   The username is reserved immediately, including while pending or rejected.
+- **Forgot password?** on `/login`: an approved player enters their username,
+  new password, and confirmation, then contacts the coach to verify the request.
+  The current password and sessions remain valid until approval.
+- `/admin`, **Manage people**, **Password reset requests**: the coach sees only
+  the player's name, username, and Approve/Decline controls. Verify the request
+  directly with the player before approving: knowing a username alone is not
+  proof of identity. Approval installs the proposed password and revokes all of
+  that player's sessions; decline leaves their password and sessions unchanged.
+  Players then sign in with their approved password.
+- Only one reset can await approval per account. Further submissions never
+  replace it; ask the coach to decline an unwanted request before submitting
+  another. Public responses do not disclose whether an approved account exists.
+  Processed reset records are deleted, and removing a player deletes pending resets.
 - `/admin`, **Manage people**: review registration requests. Approve by linking an
   existing camp player (preserving their ID and availability history) or creating
   a new player. Only one account can link to each player. Duplicate player names
@@ -72,14 +85,16 @@ uses the app, cleanup waits until the next API request.
 - Production must use **HTTPS**. TLS protects the entire request/response, including
   profile names displayed by authorized screens. The app adds browser-side hybrid
   encryption (RSA-OAEP/SHA-256 wrapping a random AES-256-GCM key) to login,
-  registration, username checks, admin login, and new-player requests. Passwords
+  registration, password reset requests, username checks, admin login, and new-player requests. Passwords
   and submitted profile fields are not plaintext JSON fields on the wire.
 - Encrypted requests are bound to an endpoint, expire after five minutes, and have
-  single-use nonces. Sign-in/registration/username-check endpoints are rate-limited
+  single-use nonces. Sign-in/registration/password-reset/username-check endpoints are rate-limited
   using database-backed, keyed IP lookup hashes, not raw IP addresses.
 - Passwords are **one-way hashed**, not reversibly encrypted: PBKDF2-HMAC-SHA-256,
   independent random 16-byte salts, 100,000 iterations (Cloudflare Web Crypto's
   supported limit), with the iteration count recorded for future upgrades.
+  Pending reset passwords use the same hashing scheme with fresh salts and are
+  never returned by the admin API, including their hashes and salts.
 - Player names, registration names, and usernames are AES-256-GCM encrypted in D1.
   Separate-purpose keyed lookup hashes enforce uniqueness without plaintext indexes.
   IDs, approval status, dates, and availability statuses remain queryable metadata.
@@ -154,7 +169,8 @@ npm run deploy
 ```
 
 The account update adds `0003_player_accounts.sql`; student-targeted plans add
-`0004_student_plans.sql`. Run pending migrations before deploying. The notification migration tolerates
+`0004_student_plans.sql`; coach-approved password recovery adds
+`0005_password_resets.sql`. Run pending migrations before deploying. The notification migration tolerates
 databases where the notification table was previously created by the initial
 migration. No player or availability table is dropped.
 
@@ -170,6 +186,7 @@ sign-in, response, reload, and logout on the deployed HTTPS site.
 | POST | `/api/auth/username` | Encrypted `{ username }`; uniqueness check |
 | POST | `/api/auth/register` | Encrypted `{ name, username, password }`; request approval |
 | POST | `/api/auth/login` | Encrypted `{ username, password }`; approved players only |
+| POST | `/api/auth/forgot-password` | Encrypted `{ username, password }`; queue coach-approved reset without changing active password |
 | GET | `/api/auth/me` | Player session/profile; refresh persistent cookie |
 | POST | `/api/auth/logout` | Revoke this device session |
 | GET | `/api/availability?day=today` or `tomorrow` | Coach only; tomorrow is default |
@@ -185,6 +202,9 @@ sign-in, response, reload, and logout on the deployed HTTPS site.
 | GET | `/api/admin/registrations` | Coach; pending registrations and unlinked players |
 | POST | `/api/admin/registrations/:id/approve` | Coach; `{ personId }`, null creates new player |
 | POST | `/api/admin/registrations/:id/reject` | Coach; reject a pending registration |
+| GET | `/api/admin/password-resets` | Coach; pending request IDs, player names and usernames only |
+| POST | `/api/admin/password-resets/:id/approve` | Coach; atomically replace password, revoke sessions, remove request |
+| POST | `/api/admin/password-resets/:id/decline` | Coach; remove request without changing password or sessions |
 | GET / POST | `/api/admin/notifications` | Coach; list with student choices / schedule encrypted notice |
 | PUT / DELETE | `/api/admin/notifications/:id` | Coach; edit encrypted notice / delete notice |
 
