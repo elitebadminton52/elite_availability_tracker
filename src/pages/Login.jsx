@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { AuthStatus, useAuth } from '../AuthContext.jsx';
 import { ThemeIcon } from '../components/ThemeIcons.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
   const { user, setUser } = useAuth();
@@ -94,12 +95,15 @@ export default function Login() {
               {usernameMessage || '3–32 letters, numbers, dots, underscores or hyphens. Usernames are not case-sensitive.'}
             </p>}
             <label className="label" htmlFor="player-password">{resetting ? 'New password' : 'Password'}</label>
-            <input id="player-password" className="input" type="password" autoComplete={registering || resetting ? 'new-password' : 'current-password'}
+            <PasswordInput key={resetting ? 'reset' : registering ? 'register' : 'login'}
+              id="player-password" visibilityLabel={resetting ? 'new password' : 'password'}
+              autoComplete={registering || resetting ? 'new-password' : 'current-password'}
               minLength={12} maxLength={128} required value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
             {(registering || resetting) && <>
               <p className="muted small">Use at least 12 characters.</p>
               <label className="label" htmlFor="player-confirmation">Confirm password</label>
-              <input id="player-confirmation" className="input" type="password" autoComplete="new-password" minLength={12} maxLength={128}
+              <PasswordInput key={resetting ? 'reset-confirmation' : 'register-confirmation'}
+                id="player-confirmation" visibilityLabel="confirm password" autoComplete="new-password" minLength={12} maxLength={128}
                 required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} disabled={busy} />
             </>}
             <button className="btn btn-primary full" disabled={busy}>

@@ -130,6 +130,18 @@ textarea.input { resize: vertical; }
 }
 .input::placeholder, .combo-input::placeholder { color: #81a393; }
 .input:disabled, .combo-input:disabled { opacity: .65; }
+.password-field { position: relative; }
+.password-field .input { padding-right: 3.25rem; }
+.password-toggle {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 40px;
+  padding: 0; border: 0; border-radius: 9px; background: transparent;
+  color: #065f46; cursor: pointer;
+}
+.password-toggle svg { width: 20px; height: 20px; }
+.password-toggle:hover:not(:disabled) { background: #d1fae5; }
+.password-toggle:focus-visible { outline: 2px solid #16a34a; outline-offset: -2px; }
+.password-toggle:disabled { opacity: .55; cursor: not-allowed; }
 .combo { position: relative; }
 .combo-input { padding-right: 2rem; }
 .combo-caret { position: absolute; right: .85rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }

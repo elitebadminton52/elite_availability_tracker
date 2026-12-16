@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import AdminNotifications from '../components/AdminNotifications.jsx';
 import RegistrationApprovals from '../components/RegistrationApprovals.jsx';
 import PasswordResetApprovals from '../components/PasswordResetApprovals.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import { Link } from 'react-router-dom';
 import { ThemeIcon } from '../components/ThemeIcons.jsx';
 
@@ -55,9 +56,8 @@ function AdminLogin({ onLogin }) {
         <label className="label" htmlFor="pw">
           Password
         </label>
-        <input
+        <PasswordInput
           id="pw"
-          type="password"
           autoComplete="current-password"
           className="input"
           value={password}

@@ -8,6 +8,10 @@ Use Node.js 22.8 or later for development and the built-in SQLite regression tes
 - `/login`: sign in with a username and password, or request a new account with a
   full name, unique username, and password. Usernames are case-insensitive,
   3-32 letters/numbers/dots/underscores/hyphens. Passwords must be 12-128 characters.
+- Password fields on player login, registration, password recovery, and admin
+  login have an eye button to show/hide the entered value. Each field toggles
+  independently and starts hidden. Clearing the value or switching player login
+  modes hides it again. This only changes display, not request encryption or storage.
 - New registrations are **pending** and cannot sign in until approved by the coach.
   The username is reserved immediately, including while pending or rejected.
 - **Forgot password?** on `/login`: an approved player enters their username,
